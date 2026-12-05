@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SensorGate</title>
+<meta name="description" content="SensorGate: calculation, design and PID simulation tools for thermoelectric coolers in cooled IR detectors, laser diode and fiber-optic modules, and cooled CCD/CMOS sensors, with TEC selection and custom design.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  technical, confident, plain; an engineering platform shown to instrument makers
+   IDEA   a TEC module itself: a cold ceramic face on top, a hot face below, pellets carrying heat between
+   PICTURE large cross-section of a Peltier module, current running through the pellets, heat leaving the hot side
+   COLOUR white ground, ink, cold blue for the cold face, hot orange-red for the hot face, ceramic grey
+   TYPE   Space Grotesk for titles, Inter for text
+   LAYOUT title across the top, module drawn full width beneath; tools in four columns, then services, about, contact */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1218);--ink:light-dark(#0d1b24,#e8eef2);--mute:light-dark(#4c5d68,#9db0bc);--line:light-dark(#d9e0e5,#243440);--panel:light-dark(#f2f5f7,#111d25);--cold:light-dark(#1677c9,#5fb0f0);--coldbg:light-dark(#e6f2fb,#0e2536);--hot:light-dark(#d9401a,#ff7a52);--hotbg:light-dark(#fdece6,#2e1710);--cer:light-dark(#e9edf0,#22303a);--cu:light-dark(#b8733a,#d0935c);--n:light-dark(#3d8fd6,#4a9fe6);--p:light-dark(#e2643c,#f08a64)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.1;font-weight:600;text-wrap:balance}
+h3{font-size:19px;line-height:1.25;font-weight:600}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.lead{font-size:17px;color:var(--mute);max-width:62ch}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:20px;text-decoration:none}
+.logo i{display:block;width:22px;height:22px;border-radius:4px;background:linear-gradient(var(--cold) 0 50%,var(--hot) 50% 100%)}
+.links{display:flex;gap:4px 18px;flex-wrap:wrap;margin-left:auto}
+.links a{text-decoration:none;color:var(--mute);font-weight:500;padding:8px 2px}
+.links a:hover,.links a:focus-visible{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;text-decoration:none;border:1.5px solid var(--ink)}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,.links a:focus-visible,.tool:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.hero{display:grid;gap:26px}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.acts{display:flex;gap:12px;flex-wrap:wrap}
+.fig{position:relative;height:clamp(260px,34vw,420px);border-radius:14px;background:linear-gradient(var(--coldbg),var(--bg) 45%,var(--hotbg));border:1px solid var(--line);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:16px;font-weight:600;font-size:14px;padding:4px 10px;border-radius:6px;background:var(--bg)}
+.tag.c{top:14px;color:var(--cold)}
+.tag.h{bottom:14px;color:var(--hot)}
+.apps{display:flex;flex-wrap:wrap;gap:10px}
+.apps span{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:15px;font-weight:500;background:var(--panel)}
+.levels{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.levels .card{background:var(--panel);border:0}
+.nav-cta{text-decoration:none;font-weight:600;border:1.5px solid var(--ink);border-radius:8px;padding:6px 14px}
+.nav-cta:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px 28px}
+.facts div{border-top:2px solid var(--ink);padding-top:10px}
+.facts b{display:block;font-family:"Space Grotesk",sans-serif;font-size:19px}
+.facts span{color:var(--mute);font-size:15px}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px 40px;align-items:end;margin-bottom:30px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.group{background:var(--panel);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.group>p{color:var(--mute);font-size:15px}
+.tool{display:block;text-decoration:none;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.tool:hover{border-color:var(--cold)}
+.tool b{display:block;font-weight:600}
+.tool span{display:block;font-size:14px;color:var(--mute);line-height:1.45;margin-top:3px}
+.tool em{display:block;font-style:normal;font-size:13px;color:var(--cold);margin-top:6px;overflow-wrap:anywhere}
+.tool.soon{opacity:.7}
+.tool.soon em{color:var(--mute)}
+.low{margin-top:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;align-items:start;background:var(--coldbg);border-radius:12px;padding:20px}
+.low .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px}
+.alt{background:var(--panel)}
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card p{color:var(--mute);font-size:15px}
+.ico{width:40px;height:40px}
+.later{margin-top:18px;display:flex;gap:10px 28px;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.later b{color:var(--ink)}
+.price{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px 48px;align-items:start}
+.bio{font-size:17px;line-height:1.7}
+.bio p+p{margin-top:14px}
+.name{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:600;margin-bottom:4px}
+.role{color:var(--cold);font-weight:600;margin-bottom:16px}
+.contact{background:var(--ink);color:var(--bg)}
+.contact .lead{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
+.contact .btn{border-color:var(--bg)}
+.contact .btn.main{background:var(--bg);color:var(--ink)}
+.mail{font-family:"Space Grotesk",sans-serif;font-size:clamp(22px,3vw,30px);font-weight:600;overflow-wrap:anywhere}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:space-between}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:980px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.svc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hero .top,.sec-head,.low,.about,.price,.levels{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid4{grid-template-columns:minmax(0,1fr)}.links{margin-left:0;width:100%;padding-bottom:6px}nav .wrap{gap:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#top"><i aria-hidden="true"></i>SensorGate</a>
+    <div class="links">
+      <a href="#tools">Tools</a>
+      <a href="#services">Services</a>
+      <a href="#access">Access</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+      <a class="nav-cta" href="#access">Client Access</a>
+    </div>
+  </div>
+</nav>
+
+<header class="band" id="top">
+  <div class="wrap hero">
+    <div class="top">
+      <div>
+        <h1>Thermoelectric coolers, calculated from the physics</h1>
+      </div>
+      <div style="display:grid;gap:18px">
+        <p class="lead">Online tools to design, verify and control thermoelectric coolers for cooled IR detectors, laser diode and fiber-optic modules, and cooled CCD/CMOS imaging sensors, from a single stage to deep low-temperature cascades. Backed by engineering support for selection and custom design.</p>
+        <div class="acts">
+          <a class="btn main" href="#tools">Open the tools</a>
+          <a class="btn" href="#contact">Ask for a design</a>
+        </div>
+      </div>
+    </div>
+    <div class="fig" aria-label="Cross-section of a thermoelectric module: heat is drawn from the cold ceramic face on top and released at the hot face below">
+      <svg id="tec" role="img" aria-hidden="true"></svg>
+      <span class="tag c">Cold side: heat absorbed</span>
+      <span class="tag h">Hot side: heat released</span>
+    </div>
+    <div class="apps" aria-label="Applications">
+      <span>Cooled IR detectors</span>
+      <span>Laser diode &amp; fiber-optic modules: 14-pin Butterfly, TOSA, pump lasers</span>
+      <span>Cooled CCD / CMOS imaging sensors</span>
+    </div>
+    <div class="facts">
+      <div><b>1 to 5 stages</b><span>From single modules to low-temperature cascades</span></div>
+      <div><b>Real assemblies</b><span>Ceramics, contact resistance, interfaces and cavity gas included</span></div>
+      <div><b>Transient PID</b><span>Cool-down, stability corridor and firmware calibration files</span></div>
+      <div><b>Engineering support</b><span>TEC selection and custom design to your specification</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="tools">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>The tools</h2>
+      <p class="lead">Each tool runs in the browser. Choose the stage count you need, or start from the configurator and let it open the matching simulator for you.</p>
+    </div>
+    <div class="grid4" id="groups"></div>
+    <div class="low">
+      <div>
+        <h3>Low-temperature series</h3>
+        <p class="note" style="margin-top:8px;font-size:15px">Specialised tools for deep cooling, using temperature-dependent material properties and ceramic substrate topology generation.</p>
+      </div>
+      <div class="row" id="lowrow"></div>
+    </div>
+    <div class="levels">
+      <div>
+        <h3>Two depth levels</h3>
+        <p class="note" style="margin-top:8px;font-size:15px">The Configurator and the PID Simulators work at two levels, for any cooled device: passive heat loads in IR systems, or active heat dissipation from a laser.</p>
+      </div>
+      <div class="card">
+        <h3>Integrator level</h3>
+        <p>Fast evaluation from standard datasheet specifications. The built-in physical model estimates the internal TEC parameters a datasheet leaves out.</p>
+      </div>
+      <div class="card">
+        <h3>Developer level</h3>
+        <p>Direct input of custom TEC geometry: pellet dimensions, couple count, thermal interfaces and substrates. For precise thermal-loop modelling, transient cool-down and firmware files (.h / .json).</p>
+      </div>
+    </div>
+    <p class="note" style="margin-top:14px">Tool addresses on sensorgate-tec.com go live as each tool is connected.</p>
+  </div>
+</section>
+
+<section class="band alt" id="services">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Engineering services</h2>
+      <p class="lead">When a calculation is not enough, we work on your part directly: your heat load, your package, your driver.</p>
+    </div>
+    <div class="svc">
+      <div class="card">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="6" rx="1.5" fill="var(--cold)"/><rect x="4" y="26" width="32" height="6" rx="1.5" fill="var(--hot)"/><rect x="9" y="15" width="5" height="10" fill="var(--n)"/><rect x="18" y="15" width="5" height="10" fill="var(--p)"/><rect x="27" y="15" width="5" height="10" fill="var(--n)"/></svg>
+        <h3>TEC selection</h3>
+        <p>Tell us the temperature, heat load and ambient. We find the module that meets them with margin, and show why.</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="3" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M10 28 L18 18 L23 23 L30 12" fill="none" stroke="var(--hot)" stroke-width="2.5"/><circle cx="30" cy="12" r="2.5" fill="var(--hot)"/></svg>
+        <h3>Custom TEC design</h3>
+        <p>When no standard module fits, we design one: couple count, pellet geometry per stage, ceramics and substrate.</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 30 C10 30 12 10 20 10 C27 10 28 22 36 22" fill="none" stroke="var(--cold)" stroke-width="2.5"/><line x1="4" y1="22" x2="36" y2="22" stroke="var(--mute)" stroke-dasharray="3 3"/></svg>
+        <h3>PID tuning and calibration</h3>
+        <p>Stable control settings for your cooled sensor, with a report and calibration files ready for your firmware.</p>
+      </div>
+    </div>
+    <div class="later"><b>Coming next:</b><span>Standard TEC module catalogue with direct ordering</span><span>Z-meter for module quality assessment</span></div>
+  </div>
+</section>
+
+<section class="band" id="access">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Access and pricing</h2>
+      <p class="lead">One price list for everyone. Ask us for current rates.</p>
+    </div>
+    <div class="price">
+      <div class="card">
+        <h3>Tool access</h3>
+        <p>Use the online tools for a fixed period, or join as an annual member for continuous access to every tool.</p>
+      </div>
+      <div class="card">
+        <h3>Selection and custom design</h3>
+        <p>Quoted per project against your specification, from a quick single-stage check to a multi-stage design with transient modelling.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="about">
+  <div class="wrap about">
+    <div>
+      <h2>Behind the tools</h2>
+    </div>
+    <div class="bio">
+      <p class="name">Dr. Anatolii Anukhin, Ph.D.</p>
+      <p class="role">Lead Specialist in Thermoelectric Materials, TEC Design &amp; Physical Modeling</p>
+      <p>Over 45 years of scientific and industrial experience in thermoelectricity and cryogenic materials science (since 1974). Graduate of the Faculty of Physics (Cryogenic Materials Science) with additional training in Laser Engineering at the Faculty of Radiophysics, Kyiv State University; Ph.D. (1991, Semiconductor and Electronic Materials Technology).</p>
+      <p>From 1974 to 1993, worked as a Researcher and Lead Engineer in X-ray structural analysis and thermoelectric materials technology, and subsequently served as a lead developer of thermoelectric materials and industrial TEC manufacturing technologies (including advanced low-temperature p-type materials), precision measurement methods, and physical modeling of cooling systems.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band contact" id="contact">
+  <div class="wrap sec-head" style="margin-bottom:0">
+    <div style="display:grid;gap:14px">
+      <h2>Tell us what you need to cool</h2>
+      <p class="lead">Send the target temperature, heat load, ambient and package, or a drawing. We reply with a selection, a design proposal or a quote.</p>
+    </div>
+    <div style="display:grid;gap:16px">
+      <p class="mail">info@sensorgate-tec.com</p>
+      <div class="acts"><a class="btn main" href="mailto:info@sensorgate-tec.com">Write to us</a></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>SensorGate is operated by MScience, Inc.</span>
+    <span>160 Imae-ro, Bundang-gu, Seongnam-si, Gyeonggi-do 13571, Republic of Korea · +82-10-2528-3344</span>
+  </div>
+</footer>
+
+<script>
+{
+const D='.sensorgate-tec.com';
+const groups=[
+  {t:'Configurator',d:'Start here for a cooled sensor or device.',items:[
+    ['configurator','Sensor Configurator & Dispatcher','Validates device, package and cooler combinations, calculates the full cold-stage heat load, and opens the matching PID simulator in one click.']]},
+  {t:'Analyzers',d:'Verification of a chosen design inside the complete thermal assembly: interface materials, heatsink, heat load and ambient.',items:[
+    ['analyzer1','1-Stage TEC Analyzer','2D curves, Harman Z-efficiency evaluation and 3D surfaces.'],
+    ['analyzer2','2-Stage TEC Analyzer','Inter-stage thermal matching, temperature and heat-load distribution.'],
+    ['analyzer3','3-Stage TEC Analyzer','Inter-stage thermal balance for deeper cooling.']]},
+  {t:'Design & CAD',d:'Parametric synthesis: searching for and optimising the geometry of the TEC module itself against your requirements (module only, no heatsink).',items:[
+    ['cad1','1-Stage Design & CAD','Option screening, exact 1D calculation, 3D analysis and ceramic/DBC layout CAD.'],
+    ['cad2','2-Stage Design & CAD','Couple count, leg geometry per stage and substrate parameters.'],
+    ['cad3','3-Stage Design & CAD','Cascade geometry matching, power and heat-rejection optimisation.']]},
+  {t:'PID Simulators',d:'Transient multi-node thermal models of cooled sensors, laser diodes and other cooled devices.',items:[
+    ['pid1','1-Stage PID Simulator','Cool-down dynamics, stability corridor, PDF report and firmware calibration (.h / .json).'],
+    ['pid2','2-Stage PID Simulator','Inter-stage coupling, PID tuning and overheat protection.'],
+    ['pid3','3-Stage PID Simulator','Deep-cooled detectors: cool-down, stability corridor and calibration.']]}
+];
+const low=[
+  ['lowtemp5','5-Stage Low-Temperature Analyzer','Comparison of two 5-stage assemblies with temperature-dependent material properties.',0],
+  ['lowtemp1','Low-Temp 1-Stage','With ceramic substrate topology generation.',0],
+  ['lowtemp2','Low-Temp 2-Stage','With ceramic substrate topology generation.',0],
+  ['lowtemp3','Low-Temp 3-Stage','Three-stage design for deep cooling.',0]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tool=(sub,name,desc,soon)=>soon
+  ?`<div class="tool soon"><b>${esc(name)}</b><span>${esc(desc)}</span><em>Coming soon</em></div>`
+  :`<a class="tool" href="https://${sub}${D}"><b>${esc(name)}</b><span>${esc(desc)}</span><em>${esc(sub+D)}</em></a>`;
+document.getElementById('groups').innerHTML=groups.map(g=>`<div class="group"><h3>${esc(g.t)}</h3><p>${esc(g.d)}</p>${g.items.map(i=>tool(i[0],i[1],i[2],0)).join('')}</div>`).join('');
+document.getElementById('lowrow').innerHTML=low.map(i=>tool(i[0],i[1],i[2],i[3])).join('');
+
+const s=document.getElementById('tec');
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const n=W<520?8:14,mx=Math.max(24,W*.08),pw=(W-2*mx);
+  const ty=H*.2,th=Math.max(14,H*.07),by=H*.73,bh=th;
+  const py=ty+th+8,ph=by-py-8,slot=pw/n,leg=slot*.48;
+  let o=`<rect x="${mx-10}" y="${ty}" width="${pw+20}" height="${th}" rx="4" fill="var(--cer)" stroke="var(--cold)" stroke-width="2"/>`;
+  o+=`<rect x="${mx-10}" y="${by}" width="${pw+20}" height="${bh}" rx="4" fill="var(--cer)" stroke="var(--hot)" stroke-width="2"/>`;
+  const xs=[];
+  for(let i=0;i<n;i++){
+    const x=mx+i*slot+(slot-leg)/2;xs.push(x+leg/2);
+    o+=`<rect x="${x}" y="${py}" width="${leg}" height="${ph}" rx="2" fill="${i%2?'var(--p)':'var(--n)'}"/>`;
+    o+=`<rect x="${x+leg*.62}" y="${py+4}" width="${leg*.18}" height="${ph-8}" rx="1" fill="#fff" opacity=".22"/>`;
+  }
+  const yb=py+ph+4,lx=Math.max(4,mx-30),rx=Math.min(W-4,mx+pw+30);
+  o+=`<line x1="${lx}" y1="${yb}" x2="${xs[0]}" y2="${yb}" stroke="var(--hot)" stroke-width="3" stroke-linecap="round"/>`;
+  o+=`<line x1="${xs[n-1]}" y1="${yb}" x2="${rx}" y2="${yb}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>`;
+  o+=`<rect x="${xs[0]-leg/2-leg*.35}" y="${py+ph+1}" width="${leg*1.35}" height="6" rx="1" fill="var(--cu)"/>`;
+  o+=`<rect x="${xs[n-1]-leg/2}" y="${py+ph+1}" width="${leg*1.35}" height="6" rx="1" fill="var(--cu)"/>`;
+  let path=`M ${lx} ${yb} L ${xs[0]} ${yb}`;
+  for(let i=0;i<n;i++){
+    if(i%2===0){o+=`<rect x="${xs[i]-leg/2}" y="${py-7}" width="${xs[i+1]-xs[i]+leg}" height="6" rx="1" fill="var(--cu)"/>`;}
+    else if(i<n-1){o+=`<rect x="${xs[i]-leg/2}" y="${py+ph+1}" width="${xs[i+1]-xs[i]+leg}" height="6" rx="1" fill="var(--cu)"/>`;}
+    path+= i%2===0?` L ${xs[i]} ${py-4} L ${xs[i+1]} ${py-4}`:(i<n-1?` L ${xs[i]} ${py+ph+4} L ${xs[i+1]} ${py+ph+4}`:` L ${xs[i]} ${yb} L ${rx} ${yb}`);
+  }
+  o+=`<path id="cur" d="${path}" fill="none" stroke="none"/>`;
+  const arr=(x,y1,y2,c)=>`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><path d="M ${x-6} ${y2-(y2>y1?8:-8)} L ${x} ${y2} L ${x+6} ${y2-(y2>y1?8:-8)}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const k=W<520?3:5;
+  for(let j=0;j<k;j++){const x=mx+pw*(j+.5)/k+(W<520?0:60);if(x>W-20)continue;
+    o+=arr(x,ty-H*.12,ty-6,'var(--cold)');
+    o+=arr(x,by+bh+6,Math.min(H-8,by+bh+H*.13),'var(--hot)');}
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(let d=0;d<3;d++){
+    o+=`<circle r="${Math.max(3.5,W/260)}" fill="var(--ink)">`+(still?'':`<animateMotion dur="9s" repeatCount="indefinite" begin="${-d*3}s"><mpath href="#cur"/></animateMotion>`)+`</circle>`;
+  }
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
